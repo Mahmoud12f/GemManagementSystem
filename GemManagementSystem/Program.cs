@@ -1,3 +1,8 @@
+using GemManagementSystem.Context;
+using GemManagementSystem.Repositories.Classes;
+using GemManagementSystem.Repositories.Interfaces;
+using Microsoft.EntityFrameworkCore;
+
 namespace GemManagementSystem
 {
     public class Program
@@ -8,6 +13,14 @@ namespace GemManagementSystem
 
             // Add services to the container.
             builder.Services.AddControllersWithViews();
+
+            builder.Services.AddScoped<IPlanRepository , PlanRepository>();
+            builder.Services.AddScoped<IMembershipRepository, MembershipRepository>();
+            builder.Services.AddDbContext<GymDbContext>(option =>
+            {
+                option.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"));
+            });
+
 
             var app = builder.Build();
 
