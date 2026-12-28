@@ -22,5 +22,18 @@ namespace GemManagementSystem.Repositories.Classes
         {
            return await _dbContext.Plans.FindAsync(id, ct);
         }
+
+        public async Task<int> UpdateAsync(CancellationToken ct = default)
+        {
+            try
+            {
+                return await _dbContext.SaveChangesAsync(ct);
+            }
+            catch(DbUpdateException ex)
+            {
+                Console.WriteLine(ex);
+                return 0;
+            }
+        }
     }
 }

@@ -1,6 +1,9 @@
 ﻿using GemManagementSystem.Context;
+using GemManagementSystem.Entities;
 using GemManagementSystem.Repositories.Classes;
 using GemManagementSystem.Repositories.Interfaces;
+using GemManagementSystem.Services.Interfaces;
+using GemManagementSystem.ViewModels.Plans;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -8,46 +11,66 @@ namespace GemManagementSystem.Controllers
 {
     public class PlansController : Controller
     {
-       private readonly IPlanRepository _planRepository;
-        private readonly IMembershipRepository _membershipRepository;
+        private readonly IPlanService _planService;
 
         public PlansController(
-            IPlanRepository planRepository,
-            IMembershipRepository membershipRepository
+            IPlanService planService
             )
         {
-            _planRepository = planRepository;
-            _membershipRepository = membershipRepository;
+            _planService = planService;
         }
 
         [HttpGet]
         public async Task<IActionResult> Index(CancellationToken ct =default)
         {
-           var plans = await _planRepository.GetAllAsync(ct);
-            return View(plans);
-
+           var planViewModels = await _planService.GetAllPlansAsync(ct);
+            return View(planViewModels);
         }
 
 
         [HttpGet]
         public async Task<IActionResult> Edit (int id , CancellationToken ct = default)
         {
-           var plan = await _planRepository.GetByIdAsync(id , ct);
-          
-            if(plan is null || !plan.IsActive)
+           var viewModle = await _planService.GetPlanToUpdateAsync(id, ct);
+            if(viewModle is null)
             {
-
-                return RedirectToAction(nameof(Index));
+                TempData["ErrorMessage"] = "This Plan can't Be updated";
+                return RedirectToAction("Index");
             }
-
-           var flag = await _membershipRepository.AnyAsync(M => M.PlanId == id && M.EndDate > DateTime.Now , ct);
-            if (flag)
-            {
-                return RedirectToAction(nameof(Index));
-            }
-
-            return View(plan);
+            return View(viewModle);
         }
+
+        [ValidateAntiForgeryToken]
+        [HttpPost]
+        public async Task<IActionResult> Edit (int id , EditPlanViewModle updatedPlan, CancellationToken ct = default)
+        {
+
+            if (!ModelState.IsValid) return View(updatedPlan);
+
+            var result = await _planService.UpdatePlanAsync(id, updatedPlan, ct);
+
+            if (result)
+            {
+                TempData["SuccessMessage"] = "Plan Updated Successfully";
+                return RedirectToAction("Index");
+            }
+            else
+            {
+                ModelState.AddModelError(string.Empty, "Plan Failed To Updated!");
+                return View(updatedPlan);
+            }
         
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ToggleStatus(int id, CancellationToken ct = default)
+        {
+            var result = await _planService.ToggleActivationAsync(id, ct);
+            if (result) TempData["SuccessMessage"] = "Plan Status Changed";
+            else TempData["ErrorMessage"] = "Failed To Changed Plan Status";
+            return RedirectToAction("Index");
+        }
+    
     }
 }
